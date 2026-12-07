@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thermosonar-rc"
+version = "2.1.0"
+description = "Non-invasive CPU & laptop thermal root-cause diagnostics (TIM degradation vs. airflow bottleneck) via 90s Dual-Pulse Foster 2-RC impedance identification, Standalone Intrinsic Self-Benchmarking, and Split Conformal Prediction."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Gilbert Aldrich Rumahorbo", email = "164188755+Gar07@users.noreply.github.com" },
+]
+keywords = [
+    "thermal-analysis",
+    "hardware-diagnostics",
+    "foster-rc",
+    "system-identification",
+    "conformal-prediction",
+    "cpu-thermal",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Hardware",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "numpy>=2.0,<3.0",
+    "scipy>=1.14,<2.0",
+    "pandas>=2.2,<4.0",
+    "scikit-learn>=1.6,<2.0",
+    "matplotlib>=3.9,<4.0",
+    "streamlit>=1.40,<2.0",
+    "requests>=2.31,<3.0",
+    "psutil>=6.0,<8.0",
+    "Pillow>=10.0,<13.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Gar07/ThermoSonar-RC"
+Repository = "https://github.com/Gar07/ThermoSonar-RC"
+Issues = "https://github.com/Gar07/ThermoSonar-RC/issues"
+Releases = "https://github.com/Gar07/ThermoSonar-RC/releases"
+
+[project.scripts]
+thermosonar-rc = "thermosonar_app:main"
+
+[tool.setuptools.packages.find]
+include = ["src*"]

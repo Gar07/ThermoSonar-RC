@@ -1,0 +1,15 @@
+dataset_origin,real_field_measured,cv_type,model,track,accuracy_mean,accuracy_std,macro_f1_mean,macro_f1_std,compound_critical_recall
+SYNTHETIC_2RC_POC,False,stratified_5fold,LDA,Track_A_Physics_2RC,1.0,0.0,1.0,0.0,1.0
+SYNTHETIC_2RC_POC,False,stratified_5fold,GaussianNB,Track_A_Physics_2RC,1.0,0.0,1.0,0.0,1.0
+SYNTHETIC_2RC_POC,False,stratified_5fold,SVM-Linear,Track_A_Physics_2RC,1.0,0.0,1.0,0.0,1.0
+SYNTHETIC_2RC_POC,False,stratified_5fold,SVM-RBF,Track_A_Physics_2RC,1.0,0.0,1.0,0.0,1.0
+SYNTHETIC_2RC_POC,False,stratified_5fold,StaticPeakBaseline,Track_B_TimeSeries,0.9032019704433498,0.05489683109353591,0.9011784212519508,0.0571374441089582,0.8611111111111112
+SYNTHETIC_2RC_POC,False,stratified_5fold,DTW1NN,Track_B_TimeSeries,1.0,0.0,1.0,0.0,1.0
+SYNTHETIC_2RC_POC,False,stratified_5fold,MiniRocketLite,Track_B_TimeSeries,1.0,0.0,1.0,0.0,1.0
+SYNTHETIC_2RC_POC,False,lolo_cv,LDA,Track_A_Physics_2RC,1.0,0.0,1.0,0.0,1.0
+SYNTHETIC_2RC_POC,False,lolo_cv,GaussianNB,Track_A_Physics_2RC,1.0,0.0,1.0,0.0,1.0
+SYNTHETIC_2RC_POC,False,lolo_cv,SVM-Linear,Track_A_Physics_2RC,1.0,0.0,1.0,0.0,1.0
+SYNTHETIC_2RC_POC,False,lolo_cv,SVM-RBF,Track_A_Physics_2RC,1.0,0.0,1.0,0.0,1.0
+SYNTHETIC_2RC_POC,False,lolo_cv,StaticPeakBaseline,Track_B_TimeSeries,0.7777777777777778,0.28531442478019636,0.7582362082362083,0.3127063205338086,0.6666666666666666
+SYNTHETIC_2RC_POC,False,lolo_cv,DTW1NN,Track_B_TimeSeries,0.861111111111111,0.18188612296817772,0.8297024644359848,0.2262405563928969,0.6666666666666666
+SYNTHETIC_2RC_POC,False,lolo_cv,MiniRocketLite,Track_B_TimeSeries,1.0,0.0,1.0,0.0,1.0

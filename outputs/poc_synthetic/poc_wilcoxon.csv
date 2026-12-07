@@ -1,0 +1,9 @@
+dataset_origin,comparison,model_a,model_b,cv_type,statistic,p_value,mean_diff,significant_0_05
+SYNTHETIC_2RC_POC,SVM-RBF_vs_StaticPeakBaseline,SVM-RBF,StaticPeakBaseline,stratified_5fold,0.0,0.0625,0.09679802955665025,False
+SYNTHETIC_2RC_POC,SVM-RBF_vs_DTW1NN,SVM-RBF,DTW1NN,stratified_5fold,0.0,1.0,0.0,False
+SYNTHETIC_2RC_POC,SVM-RBF_vs_MiniRocketLite,SVM-RBF,MiniRocketLite,stratified_5fold,0.0,1.0,0.0,False
+SYNTHETIC_2RC_POC,LDA_vs_StaticPeakBaseline,LDA,StaticPeakBaseline,stratified_5fold,0.0,0.0625,0.09679802955665025,False
+SYNTHETIC_2RC_POC,LDA_vs_DTW1NN,LDA,DTW1NN,stratified_5fold,0.0,1.0,0.0,False
+SYNTHETIC_2RC_POC,LDA_vs_MiniRocketLite,LDA,MiniRocketLite,stratified_5fold,0.0,1.0,0.0,False
+SYNTHETIC_2RC_POC,MiniRocketLite_vs_StaticPeakBaseline,MiniRocketLite,StaticPeakBaseline,stratified_5fold,0.0,0.0625,0.09679802955665025,False
+SYNTHETIC_2RC_POC,SVM-RBF_vs_LDA,SVM-RBF,LDA,stratified_5fold,0.0,1.0,0.0,False

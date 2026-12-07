@@ -1,0 +1,35 @@
+# Python & Build Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+*.spec
+*.log
+
+# Runtime-extracted third-party binaries (keep source archive & default config tracked)
+vendor/LibreHardwareMonitor/bin/
+
+# Local device captures & generated real-device reports
+data/real/runs/*.csv
+data/real/metadata.csv
+outputs/real/
+!data/real/metadata_template.csv
+
+# Office / TeX / local scratch documents
+*.docx
+*.pptx
+*.tex
+*.pdf
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,1277 @@
+{
+  "class_names": [
+    "Optimal",
+    "Airflow_Bottleneck",
+    "TIM_Degraded",
+    "Compound_Critical"
+  ],
+  "conformal_evaluation": {
+    "alpha": 0.1,
+    "cal_avg_set_size": 0.9444444444444444,
+    "cal_coverage": 0.9444444444444444,
+    "n_cal": 36,
+    "n_test": 36,
+    "q_hat": 0.17535475545070833,
+    "status_counts": {
+      "AMBIGUOUS": 0,
+      "CERTAIN": 34,
+      "OOD_ALERT": 2
+    },
+    "target_coverage": 0.9,
+    "test_avg_set_size": 0.9444444444444444,
+    "test_coverage": 0.9444444444444444
+  },
+  "data_origin": "SYNTHETIC_2RC_POC",
+  "dataset_origin": "SYNTHETIC_2RC_POC",
+  "feature_ablation": [
+    {
+      "delta_lda_macro_f1": 0.0,
+      "delta_svm_rbf_macro_f1": 0.0,
+      "feature": "ALL_7",
+      "lda_accuracy": 1.0,
+      "lda_macro_f1": 1.0,
+      "mode": "all_7",
+      "svm_rbf_accuracy": 1.0,
+      "svm_rbf_macro_f1": 1.0
+    },
+    {
+      "delta_lda_macro_f1": 0.0,
+      "delta_svm_rbf_macro_f1": 0.0,
+      "feature": "R_fast",
+      "lda_accuracy": 1.0,
+      "lda_macro_f1": 1.0,
+      "mode": "lofo",
+      "svm_rbf_accuracy": 1.0,
+      "svm_rbf_macro_f1": 1.0
+    },
+    {
+      "delta_lda_macro_f1": 0.0,
+      "delta_svm_rbf_macro_f1": 0.0,
+      "feature": "R_slow",
+      "lda_accuracy": 1.0,
+      "lda_macro_f1": 1.0,
+      "mode": "lofo",
+      "svm_rbf_accuracy": 1.0,
+      "svm_rbf_macro_f1": 1.0
+    },
+    {
+      "delta_lda_macro_f1": 0.0,
+      "delta_svm_rbf_macro_f1": 0.0,
+      "feature": "tau_slow",
+      "lda_accuracy": 1.0,
+      "lda_macro_f1": 1.0,
+      "mode": "lofo",
+      "svm_rbf_accuracy": 1.0,
+      "svm_rbf_macro_f1": 1.0
+    },
+    {
+      "delta_lda_macro_f1": 0.0,
+      "delta_svm_rbf_macro_f1": 0.0,
+      "feature": "dT_core_norm",
+      "lda_accuracy": 1.0,
+      "lda_macro_f1": 1.0,
+      "mode": "lofo",
+      "svm_rbf_accuracy": 1.0,
+      "svm_rbf_macro_f1": 1.0
+    },
+    {
+      "delta_lda_macro_f1": 0.0,
+      "delta_svm_rbf_macro_f1": 0.0,
+      "feature": "H_loop",
+      "lda_accuracy": 1.0,
+      "lda_macro_f1": 1.0,
+      "mode": "lofo",
+      "svm_rbf_accuracy": 1.0,
+      "svm_rbf_macro_f1": 1.0
+    },
+    {
+      "delta_lda_macro_f1": 0.0,
+      "delta_svm_rbf_macro_f1": 0.0,
+      "feature": "S_Z3s",
+      "lda_accuracy": 1.0,
+      "lda_macro_f1": 1.0,
+      "mode": "lofo",
+      "svm_rbf_accuracy": 1.0,
+      "svm_rbf_macro_f1": 1.0
+    },
+    {
+      "delta_lda_macro_f1": 0.0,
+      "delta_svm_rbf_macro_f1": 0.0,
+      "feature": "R_clock",
+      "lda_accuracy": 1.0,
+      "lda_macro_f1": 1.0,
+      "mode": "lofo",
+      "svm_rbf_accuracy": 1.0,
+      "svm_rbf_macro_f1": 1.0
+    },
+    {
+      "delta_lda_macro_f1": -0.43632332193090706,
+      "delta_svm_rbf_macro_f1": -0.38910999131587354,
+      "feature": "R_fast",
+      "lda_accuracy": 0.5689655172413793,
+      "lda_macro_f1": 0.5636766780690929,
+      "mode": "single_feature",
+      "svm_rbf_accuracy": 0.6241379310344828,
+      "svm_rbf_macro_f1": 0.6108900086841265
+    },
+    {
+      "delta_lda_macro_f1": -0.48778094454565046,
+      "delta_svm_rbf_macro_f1": -0.5588774065631651,
+      "feature": "R_slow",
+      "lda_accuracy": 0.5211822660098522,
+      "lda_macro_f1": 0.5122190554543495,
+      "mode": "single_feature",
+      "svm_rbf_accuracy": 0.4793103448275862,
+      "svm_rbf_macro_f1": 0.4411225934368349
+    },
+    {
+      "delta_lda_macro_f1": -0.22792234726058247,
+      "delta_svm_rbf_macro_f1": -0.22160550234079646,
+      "feature": "tau_slow",
+      "lda_accuracy": 0.7773399014778325,
+      "lda_macro_f1": 0.7720776527394175,
+      "mode": "single_feature",
+      "svm_rbf_accuracy": 0.7842364532019704,
+      "svm_rbf_macro_f1": 0.7783944976592035
+    },
+    {
+      "delta_lda_macro_f1": -0.13303571428571426,
+      "delta_svm_rbf_macro_f1": -0.154839833369245,
+      "feature": "dT_core_norm",
+      "lda_accuracy": 0.8679802955665024,
+      "lda_macro_f1": 0.8669642857142857,
+      "mode": "single_feature",
+      "svm_rbf_accuracy": 0.8472906403940886,
+      "svm_rbf_macro_f1": 0.845160166630755
+    },
+    {
+      "delta_lda_macro_f1": -0.09965057817999001,
+      "delta_svm_rbf_macro_f1": -0.09965057817999001,
+      "feature": "H_loop",
+      "lda_accuracy": 0.9024630541871922,
+      "lda_macro_f1": 0.90034942182001,
+      "mode": "single_feature",
+      "svm_rbf_accuracy": 0.9024630541871922,
+      "svm_rbf_macro_f1": 0.90034942182001
+    },
+    {
+      "delta_lda_macro_f1": -0.4775698205303468,
+      "delta_svm_rbf_macro_f1": -0.43537108660173673,
+      "feature": "S_Z3s",
+      "lda_accuracy": 0.5273399014778326,
+      "lda_macro_f1": 0.5224301794696532,
+      "mode": "single_feature",
+      "svm_rbf_accuracy": 0.5894088669950739,
+      "svm_rbf_macro_f1": 0.5646289133982633
+    },
+    {
+      "delta_lda_macro_f1": -0.04939416792357976,
+      "delta_svm_rbf_macro_f1": -0.055999694749694795,
+      "feature": "R_clock",
+      "lda_accuracy": 0.9514778325123153,
+      "lda_macro_f1": 0.9506058320764202,
+      "mode": "single_feature",
+      "svm_rbf_accuracy": 0.9445812807881774,
+      "svm_rbf_macro_f1": 0.9440003052503052
+    }
+  ],
+  "feature_names": [
+    "R_fast",
+    "R_slow",
+    "tau_slow",
+    "dT_core_norm",
+    "H_loop",
+    "S_Z3s",
+    "R_clock"
+  ],
+  "fisher_global_importance": {
+    "H_loop": 427.8133496040629,
+    "R_clock": 909.6162203054167,
+    "R_fast": 178.27000955126678,
+    "R_slow": 113.79173966891905,
+    "S_Z3s": 104.41449578771741,
+    "dT_core_norm": 1045.1862672466425,
+    "tau_slow": 621.5356339430602
+  },
+  "lolo_cv": {
+    "laptop_ids": [
+      "Laptop_A_Ultrabook",
+      "Laptop_B_Gaming",
+      "Laptop_C_Workstation"
+    ],
+    "models": {
+      "DTW1NN": {
+        "accuracy_mean": 0.861111111111111,
+        "accuracy_std": 0.18188612296817772,
+        "compound_critical_recall": 0.6666666666666666,
+        "confusion_matrix": [
+          [
+            36,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            35,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            29,
+            1
+          ],
+          [
+            0,
+            5,
+            7,
+            24
+          ]
+        ],
+        "fold_accuracies": [
+          0.6041666666666666,
+          0.9791666666666666,
+          1.0
+        ],
+        "fold_macro_f1": [
+          0.5099769585253456,
+          0.9791304347826086,
+          1.0
+        ],
+        "labels": [
+          "Optimal",
+          "Airflow_Bottleneck",
+          "TIM_Degraded",
+          "Compound_Critical"
+        ],
+        "macro_f1_mean": 0.8297024644359848,
+        "macro_f1_std": 0.2262405563928969,
+        "overall_accuracy": 0.8611111111111112,
+        "overall_macro_f1": 0.8562214595248583,
+        "per_class_recall": {
+          "Airflow_Bottleneck": 0.9722222222222222,
+          "Compound_Critical": 0.6666666666666666,
+          "Optimal": 1.0,
+          "TIM_Degraded": 0.8055555555555556
+        },
+        "per_laptop": {
+          "Laptop_A_Ultrabook": {
+            "accuracy": 0.6041666666666666,
+            "macro_f1": 0.5099769585253456,
+            "n_samples": 48
+          },
+          "Laptop_B_Gaming": {
+            "accuracy": 0.9791666666666666,
+            "macro_f1": 0.9791304347826086,
+            "n_samples": 48
+          },
+          "Laptop_C_Workstation": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          }
+        },
+        "track": "Track_B_TimeSeries"
+      },
+      "GaussianNB": {
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "compound_critical_recall": 1.0,
+        "confusion_matrix": [
+          [
+            36,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            36,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            36,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            36
+          ]
+        ],
+        "fold_accuracies": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "fold_macro_f1": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "labels": [
+          "Optimal",
+          "Airflow_Bottleneck",
+          "TIM_Degraded",
+          "Compound_Critical"
+        ],
+        "macro_f1_mean": 1.0,
+        "macro_f1_std": 0.0,
+        "overall_accuracy": 1.0,
+        "overall_macro_f1": 1.0,
+        "per_class_recall": {
+          "Airflow_Bottleneck": 1.0,
+          "Compound_Critical": 1.0,
+          "Optimal": 1.0,
+          "TIM_Degraded": 1.0
+        },
+        "per_laptop": {
+          "Laptop_A_Ultrabook": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          },
+          "Laptop_B_Gaming": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          },
+          "Laptop_C_Workstation": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          }
+        },
+        "track": "Track_A_Physics_2RC"
+      },
+      "LDA": {
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "compound_critical_recall": 1.0,
+        "confusion_matrix": [
+          [
+            36,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            36,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            36,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            36
+          ]
+        ],
+        "fold_accuracies": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "fold_macro_f1": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "labels": [
+          "Optimal",
+          "Airflow_Bottleneck",
+          "TIM_Degraded",
+          "Compound_Critical"
+        ],
+        "macro_f1_mean": 1.0,
+        "macro_f1_std": 0.0,
+        "overall_accuracy": 1.0,
+        "overall_macro_f1": 1.0,
+        "per_class_recall": {
+          "Airflow_Bottleneck": 1.0,
+          "Compound_Critical": 1.0,
+          "Optimal": 1.0,
+          "TIM_Degraded": 1.0
+        },
+        "per_laptop": {
+          "Laptop_A_Ultrabook": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          },
+          "Laptop_B_Gaming": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          },
+          "Laptop_C_Workstation": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          }
+        },
+        "track": "Track_A_Physics_2RC"
+      },
+      "MiniRocketLite": {
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "compound_critical_recall": 1.0,
+        "confusion_matrix": [
+          [
+            36,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            36,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            36,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            36
+          ]
+        ],
+        "fold_accuracies": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "fold_macro_f1": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "labels": [
+          "Optimal",
+          "Airflow_Bottleneck",
+          "TIM_Degraded",
+          "Compound_Critical"
+        ],
+        "macro_f1_mean": 1.0,
+        "macro_f1_std": 0.0,
+        "overall_accuracy": 1.0,
+        "overall_macro_f1": 1.0,
+        "per_class_recall": {
+          "Airflow_Bottleneck": 1.0,
+          "Compound_Critical": 1.0,
+          "Optimal": 1.0,
+          "TIM_Degraded": 1.0
+        },
+        "per_laptop": {
+          "Laptop_A_Ultrabook": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          },
+          "Laptop_B_Gaming": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          },
+          "Laptop_C_Workstation": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          }
+        },
+        "track": "Track_B_TimeSeries"
+      },
+      "SVM-Linear": {
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "compound_critical_recall": 1.0,
+        "confusion_matrix": [
+          [
+            36,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            36,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            36,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            36
+          ]
+        ],
+        "fold_accuracies": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "fold_macro_f1": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "labels": [
+          "Optimal",
+          "Airflow_Bottleneck",
+          "TIM_Degraded",
+          "Compound_Critical"
+        ],
+        "macro_f1_mean": 1.0,
+        "macro_f1_std": 0.0,
+        "overall_accuracy": 1.0,
+        "overall_macro_f1": 1.0,
+        "per_class_recall": {
+          "Airflow_Bottleneck": 1.0,
+          "Compound_Critical": 1.0,
+          "Optimal": 1.0,
+          "TIM_Degraded": 1.0
+        },
+        "per_laptop": {
+          "Laptop_A_Ultrabook": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          },
+          "Laptop_B_Gaming": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          },
+          "Laptop_C_Workstation": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          }
+        },
+        "track": "Track_A_Physics_2RC"
+      },
+      "SVM-RBF": {
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "compound_critical_recall": 1.0,
+        "confusion_matrix": [
+          [
+            36,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            36,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            36,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            36
+          ]
+        ],
+        "fold_accuracies": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "fold_macro_f1": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "labels": [
+          "Optimal",
+          "Airflow_Bottleneck",
+          "TIM_Degraded",
+          "Compound_Critical"
+        ],
+        "macro_f1_mean": 1.0,
+        "macro_f1_std": 0.0,
+        "overall_accuracy": 1.0,
+        "overall_macro_f1": 1.0,
+        "per_class_recall": {
+          "Airflow_Bottleneck": 1.0,
+          "Compound_Critical": 1.0,
+          "Optimal": 1.0,
+          "TIM_Degraded": 1.0
+        },
+        "per_laptop": {
+          "Laptop_A_Ultrabook": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          },
+          "Laptop_B_Gaming": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          },
+          "Laptop_C_Workstation": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          }
+        },
+        "track": "Track_A_Physics_2RC"
+      },
+      "StaticPeakBaseline": {
+        "accuracy_mean": 0.7777777777777778,
+        "accuracy_std": 0.28531442478019636,
+        "compound_critical_recall": 0.6666666666666666,
+        "confusion_matrix": [
+          [
+            34,
+            2,
+            0,
+            0
+          ],
+          [
+            12,
+            24,
+            0,
+            0
+          ],
+          [
+            0,
+            6,
+            30,
+            0
+          ],
+          [
+            0,
+            10,
+            2,
+            24
+          ]
+        ],
+        "fold_accuracies": [
+          0.375,
+          0.9583333333333334,
+          1.0
+        ],
+        "fold_macro_f1": [
+          0.31666666666666665,
+          0.958041958041958,
+          1.0
+        ],
+        "labels": [
+          "Optimal",
+          "Airflow_Bottleneck",
+          "TIM_Degraded",
+          "Compound_Critical"
+        ],
+        "macro_f1_mean": 0.7582362082362083,
+        "macro_f1_std": 0.3127063205338086,
+        "overall_accuracy": 0.7777777777777778,
+        "overall_macro_f1": 0.7817514623110031,
+        "per_class_recall": {
+          "Airflow_Bottleneck": 0.6666666666666666,
+          "Compound_Critical": 0.6666666666666666,
+          "Optimal": 0.9444444444444444,
+          "TIM_Degraded": 0.8333333333333334
+        },
+        "per_laptop": {
+          "Laptop_A_Ultrabook": {
+            "accuracy": 0.375,
+            "macro_f1": 0.31666666666666665,
+            "n_samples": 48
+          },
+          "Laptop_B_Gaming": {
+            "accuracy": 0.9583333333333334,
+            "macro_f1": 0.958041958041958,
+            "n_samples": 48
+          },
+          "Laptop_C_Workstation": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "n_samples": 48
+          }
+        },
+        "track": "Track_B_TimeSeries"
+      }
+    },
+    "n_groups": 3,
+    "status": "completed"
+  },
+  "n_per_class_per_laptop": 12,
+  "n_samples": 144,
+  "n_splits": 5,
+  "real_field_measured": false,
+  "repaste_poc_demo": {
+    "after_class": "Optimal",
+    "before_class": "TIM_Degraded",
+    "conformal_transition": "TIM_Degraded (CERTAIN) -> Optimal (CERTAIN)",
+    "dataset_origin": "SYNTHETIC_2RC_POC",
+    "delta_R_fast": -0.6901241712675278,
+    "delta_R_slow": -0.1337604459724312,
+    "delta_S_Z3s": -0.12766933452091053,
+    "delta_airflow_health": 36.65532743179061,
+    "delta_tim_health": 61.42281474963134,
+    "improved": true,
+    "real_field_measured": false,
+    "verdict": "IMPROVED_COMPOUND"
+  },
+  "seed": 42,
+  "stratified_cv": {
+    "DTW1NN": {
+      "accuracy_mean": 1.0,
+      "accuracy_std": 0.0,
+      "compound_critical_recall": 1.0,
+      "confusion_matrix": [
+        [
+          36,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          36,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          36,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          36
+        ]
+      ],
+      "fold_accuracies": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fold_macro_f1": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "labels": [
+        "Optimal",
+        "Airflow_Bottleneck",
+        "TIM_Degraded",
+        "Compound_Critical"
+      ],
+      "macro_f1_mean": 1.0,
+      "macro_f1_std": 0.0,
+      "overall_accuracy": 1.0,
+      "overall_macro_f1": 1.0,
+      "per_class_recall": {
+        "Airflow_Bottleneck": 1.0,
+        "Compound_Critical": 1.0,
+        "Optimal": 1.0,
+        "TIM_Degraded": 1.0
+      },
+      "track": "Track_B_TimeSeries"
+    },
+    "GaussianNB": {
+      "accuracy_mean": 1.0,
+      "accuracy_std": 0.0,
+      "compound_critical_recall": 1.0,
+      "confusion_matrix": [
+        [
+          36,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          36,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          36,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          36
+        ]
+      ],
+      "fold_accuracies": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fold_macro_f1": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "labels": [
+        "Optimal",
+        "Airflow_Bottleneck",
+        "TIM_Degraded",
+        "Compound_Critical"
+      ],
+      "macro_f1_mean": 1.0,
+      "macro_f1_std": 0.0,
+      "overall_accuracy": 1.0,
+      "overall_macro_f1": 1.0,
+      "per_class_recall": {
+        "Airflow_Bottleneck": 1.0,
+        "Compound_Critical": 1.0,
+        "Optimal": 1.0,
+        "TIM_Degraded": 1.0
+      },
+      "track": "Track_A_Physics_2RC"
+    },
+    "LDA": {
+      "accuracy_mean": 1.0,
+      "accuracy_std": 0.0,
+      "compound_critical_recall": 1.0,
+      "confusion_matrix": [
+        [
+          36,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          36,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          36,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          36
+        ]
+      ],
+      "fold_accuracies": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fold_macro_f1": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "labels": [
+        "Optimal",
+        "Airflow_Bottleneck",
+        "TIM_Degraded",
+        "Compound_Critical"
+      ],
+      "macro_f1_mean": 1.0,
+      "macro_f1_std": 0.0,
+      "overall_accuracy": 1.0,
+      "overall_macro_f1": 1.0,
+      "per_class_recall": {
+        "Airflow_Bottleneck": 1.0,
+        "Compound_Critical": 1.0,
+        "Optimal": 1.0,
+        "TIM_Degraded": 1.0
+      },
+      "track": "Track_A_Physics_2RC"
+    },
+    "MiniRocketLite": {
+      "accuracy_mean": 1.0,
+      "accuracy_std": 0.0,
+      "compound_critical_recall": 1.0,
+      "confusion_matrix": [
+        [
+          36,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          36,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          36,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          36
+        ]
+      ],
+      "fold_accuracies": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fold_macro_f1": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "labels": [
+        "Optimal",
+        "Airflow_Bottleneck",
+        "TIM_Degraded",
+        "Compound_Critical"
+      ],
+      "macro_f1_mean": 1.0,
+      "macro_f1_std": 0.0,
+      "overall_accuracy": 1.0,
+      "overall_macro_f1": 1.0,
+      "per_class_recall": {
+        "Airflow_Bottleneck": 1.0,
+        "Compound_Critical": 1.0,
+        "Optimal": 1.0,
+        "TIM_Degraded": 1.0
+      },
+      "track": "Track_B_TimeSeries"
+    },
+    "SVM-Linear": {
+      "accuracy_mean": 1.0,
+      "accuracy_std": 0.0,
+      "compound_critical_recall": 1.0,
+      "confusion_matrix": [
+        [
+          36,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          36,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          36,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          36
+        ]
+      ],
+      "fold_accuracies": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fold_macro_f1": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "labels": [
+        "Optimal",
+        "Airflow_Bottleneck",
+        "TIM_Degraded",
+        "Compound_Critical"
+      ],
+      "macro_f1_mean": 1.0,
+      "macro_f1_std": 0.0,
+      "overall_accuracy": 1.0,
+      "overall_macro_f1": 1.0,
+      "per_class_recall": {
+        "Airflow_Bottleneck": 1.0,
+        "Compound_Critical": 1.0,
+        "Optimal": 1.0,
+        "TIM_Degraded": 1.0
+      },
+      "track": "Track_A_Physics_2RC"
+    },
+    "SVM-RBF": {
+      "accuracy_mean": 1.0,
+      "accuracy_std": 0.0,
+      "compound_critical_recall": 1.0,
+      "confusion_matrix": [
+        [
+          36,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          36,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          36,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          36
+        ]
+      ],
+      "fold_accuracies": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "fold_macro_f1": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "labels": [
+        "Optimal",
+        "Airflow_Bottleneck",
+        "TIM_Degraded",
+        "Compound_Critical"
+      ],
+      "macro_f1_mean": 1.0,
+      "macro_f1_std": 0.0,
+      "overall_accuracy": 1.0,
+      "overall_macro_f1": 1.0,
+      "per_class_recall": {
+        "Airflow_Bottleneck": 1.0,
+        "Compound_Critical": 1.0,
+        "Optimal": 1.0,
+        "TIM_Degraded": 1.0
+      },
+      "track": "Track_A_Physics_2RC"
+    },
+    "StaticPeakBaseline": {
+      "accuracy_mean": 0.9032019704433498,
+      "accuracy_std": 0.05489683109353591,
+      "compound_critical_recall": 0.8611111111111112,
+      "confusion_matrix": [
+        [
+          35,
+          1,
+          0,
+          0
+        ],
+        [
+          8,
+          28,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          36,
+          0
+        ],
+        [
+          0,
+          1,
+          4,
+          31
+        ]
+      ],
+      "fold_accuracies": [
+        0.896551724137931,
+        0.8620689655172413,
+        0.8275862068965517,
+        0.9655172413793104,
+        0.9642857142857143
+      ],
+      "fold_macro_f1": [
+        0.8971382783882784,
+        0.8622926093514329,
+        0.8182560903149139,
+        0.9641025641025641,
+        0.9641025641025642
+      ],
+      "labels": [
+        "Optimal",
+        "Airflow_Bottleneck",
+        "TIM_Degraded",
+        "Compound_Critical"
+      ],
+      "macro_f1_mean": 0.9011784212519508,
+      "macro_f1_std": 0.0571374441089582,
+      "overall_accuracy": 0.9027777777777778,
+      "overall_macro_f1": 0.9018255883082317,
+      "per_class_recall": {
+        "Airflow_Bottleneck": 0.7777777777777778,
+        "Compound_Critical": 0.8611111111111112,
+        "Optimal": 0.9722222222222222,
+        "TIM_Degraded": 1.0
+      },
+      "track": "Track_B_TimeSeries"
+    }
+  },
+  "wilcoxon_tests": {
+    "LDA_vs_DTW1NN": {
+      "all_zero_diff": true,
+      "cv_type": "stratified_5fold",
+      "mean_diff": 0.0,
+      "model_a": "LDA",
+      "model_b": "DTW1NN",
+      "n_pairs": 5,
+      "p_value": 1.0,
+      "significant_0_05": false,
+      "statistic": 0.0
+    },
+    "LDA_vs_MiniRocketLite": {
+      "all_zero_diff": true,
+      "cv_type": "stratified_5fold",
+      "mean_diff": 0.0,
+      "model_a": "LDA",
+      "model_b": "MiniRocketLite",
+      "n_pairs": 5,
+      "p_value": 1.0,
+      "significant_0_05": false,
+      "statistic": 0.0
+    },
+    "LDA_vs_StaticPeakBaseline": {
+      "all_zero_diff": false,
+      "cv_type": "stratified_5fold",
+      "mean_diff": 0.09679802955665025,
+      "model_a": "LDA",
+      "model_b": "StaticPeakBaseline",
+      "n_pairs": 5,
+      "p_value": 0.0625,
+      "significant_0_05": false,
+      "statistic": 0.0
+    },
+    "MiniRocketLite_vs_StaticPeakBaseline": {
+      "all_zero_diff": false,
+      "cv_type": "stratified_5fold",
+      "mean_diff": 0.09679802955665025,
+      "model_a": "MiniRocketLite",
+      "model_b": "StaticPeakBaseline",
+      "n_pairs": 5,
+      "p_value": 0.0625,
+      "significant_0_05": false,
+      "statistic": 0.0
+    },
+    "SVM-RBF_vs_DTW1NN": {
+      "all_zero_diff": true,
+      "cv_type": "stratified_5fold",
+      "mean_diff": 0.0,
+      "model_a": "SVM-RBF",
+      "model_b": "DTW1NN",
+      "n_pairs": 5,
+      "p_value": 1.0,
+      "significant_0_05": false,
+      "statistic": 0.0
+    },
+    "SVM-RBF_vs_LDA": {
+      "all_zero_diff": true,
+      "cv_type": "stratified_5fold",
+      "mean_diff": 0.0,
+      "model_a": "SVM-RBF",
+      "model_b": "LDA",
+      "n_pairs": 5,
+      "p_value": 1.0,
+      "significant_0_05": false,
+      "statistic": 0.0
+    },
+    "SVM-RBF_vs_MiniRocketLite": {
+      "all_zero_diff": true,
+      "cv_type": "stratified_5fold",
+      "mean_diff": 0.0,
+      "model_a": "SVM-RBF",
+      "model_b": "MiniRocketLite",
+      "n_pairs": 5,
+      "p_value": 1.0,
+      "significant_0_05": false,
+      "statistic": 0.0
+    },
+    "SVM-RBF_vs_StaticPeakBaseline": {
+      "all_zero_diff": false,
+      "cv_type": "stratified_5fold",
+      "mean_diff": 0.09679802955665025,
+      "model_a": "SVM-RBF",
+      "model_b": "StaticPeakBaseline",
+      "n_pairs": 5,
+      "p_value": 0.0625,
+      "significant_0_05": false,
+      "statistic": 0.0
+    }
+  }
+}
