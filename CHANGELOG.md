@@ -2,6 +2,17 @@
 
 All notable changes to **ThermoSonar-RC** are documented in this file.
 
+## [2.2.0] — 2026-12-08
+### Added
+- **Desktop PC, Hybrid CPU & 1 Hz LHM Auto-Normalization (`src/device_normalization.py`):**
+  - Automatic form-factor detection (`auto | desktop | laptop | raw`) from CPU model strings and sustained power telemetry (`--device-profile` CLI flag + Desktop GUI & Streamlit selectors).
+  - Detrended Phase 0 baseline lock separating gentle monotonic passive cooling drift ($\sigma_{\text{detrended}} < 0.50\text{ °C}$) from real thermal instability or spikes.
+  - Idle single-core OS background boost suppression (`> 6 °C` above core median when `CPU Usage < 18%` outside active pulses) without altering active load measurements.
+  - Adaptive LHM 1 Hz RAPL power-to-DTS lag & phase-edge boxcar straddle de-smearing, reducing real desktop Foster 2-RC Fit RMSE by > 55% and restoring accurate hysteresis phase loop `H_loop` geometry.
+  - Hybrid P/E-core (`>= 10` cores) active-cluster spatial spread (`P95 - P40`) and non-thermal PL2 $\rightarrow$ PL1 BIOS power-limit clock retention guard when $T_{\text{peak}} < 82\text{ °C}$.
+  - Dedicated calibrated Split Conformal **`DESKTOP_2RC_REFERENCE`** engine for desktop tower/AIO coolers (65 W–125 W+) while keeping extracted physical impedances unwarped and raw CSV logs untouched on disk.
+- **Portable Release Archive `ThermoSonar-RC-v2.2.0-win64-portable.zip`:** Bundled with updated hidden imports and pre-configured LibreHardwareMonitor v0.9.6.
+
 ## [2.1.0] — 2026-12-07
 ### Added
 - **Standalone Intrinsic Self-Benchmarking Engine (`src/self_benchmark.py`):** Evaluates any single laptop or desktop PC without requiring an external training dataset via sublinear forced-convection scaling $s_P = \operatorname{clip}((38/\Delta P_{\text{sust}})^{0.38}, 0.55, 1.55)$, modal partition $\Phi_{\text{fast}}$, 30s cooldown recovery $\eta_{\text{cool}}$, thermal headroom, and sustained clock retention.

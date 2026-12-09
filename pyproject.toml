@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "thermosonar-rc"
-version = "2.1.0"
+version = "2.2.0"
 description = "Non-invasive CPU & laptop thermal root-cause diagnostics (TIM degradation vs. airflow bottleneck) via 90s Dual-Pulse Foster 2-RC impedance identification, Standalone Intrinsic Self-Benchmarking, and Split Conformal Prediction."
 readme = "README.md"
 license = { file = "LICENSE" }

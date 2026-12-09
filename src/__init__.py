@@ -9,7 +9,7 @@ from __future__ import annotations
 from importlib import import_module
 from typing import Any
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"
 
 _EXPORTS: dict[str, tuple[str, str]] = {
     "SAMPLING_HZ": (".probe", "SAMPLING_HZ"),
@@ -45,6 +45,13 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "IntrinsicBenchmarkResult": (".self_benchmark", "IntrinsicBenchmarkResult"),
     "run_intrinsic_self_benchmark": (".self_benchmark", "run_intrinsic_self_benchmark"),
     "compare_multi_device_runs": (".self_benchmark", "compare_multi_device_runs"),
+    "DEVICE_PROFILES": (".device_normalization", "DEVICE_PROFILES"),
+    "DESKTOP_2RC_REFERENCE_TAG": (".device_normalization", "DESKTOP_2RC_REFERENCE_TAG"),
+    "NormalizationSummary": (".device_normalization", "NormalizationSummary"),
+    "detect_device_profile": (".device_normalization", "detect_device_profile"),
+    "evaluate_effective_baseline_lock": (".device_normalization", "evaluate_effective_baseline_lock"),
+    "normalize_run_and_extract_features": (".device_normalization", "normalize_run_and_extract_features"),
+    "build_calibrated_desktop_engine": (".device_normalization", "build_calibrated_desktop_engine"),
 }
 
 __all__ = ["__version__", *_EXPORTS.keys()]

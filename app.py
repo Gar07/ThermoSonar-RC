@@ -24,6 +24,7 @@ import pandas as pd
 import streamlit as st
 from sklearn.model_selection import train_test_split
 
+from src.device_normalization import DEVICE_PROFILES, normalize_run_and_extract_features
 from src.diagnose import DiagnosticReport, ThermalDiagnosticEngine
 from src.features import FEATURE_NAMES, FeatureResult, extract_features
 from src.html_report import (
@@ -34,7 +35,7 @@ from src.html_report import (
 )
 from src.models import CLASS_NAMES, DATASET_ORIGIN_SYNTHETIC_POC, generate_synthetic_poc_dataset
 from src.probe import DEFAULT_LHM_URL, TelemetryRun, fetch_lhm_snapshot, load_csv_telemetry
-from src.real_runner import detect_system_info, execute_real_world_test
+from src.real_runner import detect_system_info, execute_real_world_test, get_diagnostic_engine
 from src.self_benchmark import compare_multi_device_runs, run_intrinsic_self_benchmark
 
 PROJECT_ROOT = Path(__file__).resolve().parent
@@ -82,9 +83,14 @@ def _render_diagnosis_panel(
     diag: DiagnosticReport,
     title_tag: str,
     key_prefix: str,
+    norm_summary: Any | None = None,
 ) -> None:
     """Render metric cards, conformal prediction set, 3 diagnostic plots, and HTML export."""
-    sb = run_intrinsic_self_benchmark(run, feat_res)
+    sb = run_intrinsic_self_benchmark(
+        run,
+        feat_res,
+        device_profile=norm_summary.resolved_profile if norm_summary is not None else "auto",
+    )
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Predicted Class", diag.quadrant_label if diag.status == "OOD_ALERT" else diag.predicted_class)
     c2.metric("Conformal Status", diag.status, delta=f"z_max={diag.z_max:.2f}")
@@ -130,7 +136,9 @@ def _render_diagnosis_panel(
     )
     st.dataframe(feat_df, width="stretch", hide_index=True)
 
-    html_payload = render_html_report(run, feat_res, diag, title_tag=title_tag)
+    html_payload = render_html_report(
+        run, feat_res, diag, title_tag=title_tag, self_benchmark=sb, norm_summary=norm_summary
+    )
     st.download_button(
         label="Download Standalone HTML Diagnostic Report",
         data=html_payload,
@@ -185,19 +193,35 @@ def main() -> None:
     with tab_csv:
         st.subheader("Upload HWiNFO64 / LibreHardwareMonitor Telemetry CSV")
         uploaded = st.file_uploader("Upload 90s Dual-Pulse CSV log", type=["csv"], key="csv_uploader")
-        clock_base = st.number_input("Nominal Base Clock [MHz] (used if Power sensor is absent)", min_value=500.0, max_value=6000.0, value=2400.0, step=100.0)
+        c_clk, c_prof = st.columns(2)
+        clock_base = c_clk.number_input("Nominal Base Clock [MHz] (used if Power sensor is absent)", min_value=500.0, max_value=6000.0, value=2400.0, step=100.0)
+        csv_dev_profile = c_prof.selectbox(
+            "Device Profile Normalization",
+            options=list(DEVICE_PROFILES),
+            index=0,
+            key="csv_device_profile",
+        )
         if uploaded is not None:
             try:
                 raw_bytes = uploaded.getvalue()
                 csv_run = load_csv_telemetry(raw_bytes, clock_base_mhz=float(clock_base))
-                csv_feat = extract_features(csv_run)
-                csv_diag = engine.diagnose(csv_feat.vector)
+                norm_run, csv_feat, norm_sum = normalize_run_and_extract_features(
+                    csv_run, device_profile=csv_dev_profile
+                )
+                csv_engine, _ = get_diagnostic_engine(device_profile=norm_sum.resolved_profile)
+                csv_diag = csv_engine.diagnose(csv_feat.vector)
+                if norm_sum.notes:
+                    st.caption(
+                        f"Normalization ({norm_sum.resolved_profile.upper()}): "
+                        + " | ".join(norm_sum.notes)
+                    )
                 _render_diagnosis_panel(
-                    csv_run,
+                    norm_run,
                     csv_feat,
                     csv_diag,
                     title_tag=str(csv_run.metadata.get("data_origin", "REAL_CSV_UPLOAD")),
                     key_prefix="csv",
+                    norm_summary=norm_sum,
                 )
             except Exception as exc:
                 st.error(f"Could not parse uploaded CSV telemetry safely: {exc}")
@@ -234,10 +258,11 @@ def main() -> None:
         st.divider()
         st.markdown("**Run Automated 90s Live Real-World Test (Saves to `data/real/` & `outputs/real/`)**")
         sys_info = detect_system_info()
-        lc1, lc2, lc3 = st.columns(3)
-        live_lap_id = lc1.text_input("Laptop ID", value=sys_info["laptop_id"], key="live_lap_id")
+        lc1, lc2, lc3, lc4 = st.columns(4)
+        live_lap_id = lc1.text_input("Laptop / PC ID", value=sys_info["laptop_id"], key="live_lap_id")
         live_label = lc2.selectbox("Ground-Truth Label (optional)", options=["(Unlabeled)", *CLASS_NAMES], index=0, key="live_label")
         live_amb = lc3.number_input("Ambient Temp [°C]", min_value=10.0, max_value=45.0, value=26.0, step=0.5, key="live_amb")
+        live_dev_profile = lc4.selectbox("Device Profile", options=list(DEVICE_PROFILES), index=0, key="live_device_profile")
 
         if st.button("Start 90s Live Real-World Test", disabled=not surface_confirmed, key="btn_start_live_test"):
             try:
@@ -258,6 +283,7 @@ def main() -> None:
                     clock_base_mhz=sys_info["clock_base_mhz"],
                     surface_confirmed=True,
                     lhm_url=lhm_url,
+                    device_profile=live_dev_profile,
                     progress_cb=_st_cb,
                 )
                 mq = live_res.get("measurement_quality", {})
@@ -334,7 +360,8 @@ def main() -> None:
                 recs = []
                 for uf in cmp_uploads:
                     r_u = load_csv_telemetry(uf.getvalue(), metadata={"laptop_id": Path(uf.name).stem})
-                    recs.append((Path(uf.name).stem, r_u, extract_features(r_u)))
+                    nr_u, nf_u, _ = normalize_run_and_extract_features(r_u, device_profile="auto")
+                    recs.append((Path(uf.name).stem, nr_u, nf_u))
                 comp = compare_multi_device_runs(recs)
                 st.success(f"Highest normalized thermal efficiency: **{comp['best_overall_device']}**")
                 st.dataframe(

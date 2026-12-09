@@ -17,6 +17,7 @@ from typing import Any
 
 import numpy as np
 
+from .device_normalization import detect_device_profile, suppress_idle_single_core_spikes
 from .features import FeatureResult
 from .probe import TelemetryRun
 
@@ -37,6 +38,7 @@ class IntrinsicBenchmarkResult:
     thermal_headroom_pct: float
     clock_retention: float
     summary: str
+    device_profile: str = "laptop"
 
 
 def _safe_nan_stat(arr: np.ndarray, fn: Any, fallback: float) -> float:
@@ -50,9 +52,21 @@ def _safe_nan_stat(arr: np.ndarray, fn: Any, fallback: float) -> float:
 def run_intrinsic_self_benchmark(
     run: TelemetryRun,
     feat_res: FeatureResult,
+    device_profile: str = "auto",
 ) -> IntrinsicBenchmarkResult:
     """Compute device-independent standalone thermal health scores without external datasets."""
-    temp = np.asarray(run.temp_pkg_c, dtype=np.float64)
+    meta = run.metadata or {}
+    if device_profile == "auto" and meta.get("device_profile") in {"laptop", "desktop", "raw"}:
+        resolved_profile = str(meta["device_profile"])
+    else:
+        resolved_profile = detect_device_profile(run, device_profile)
+
+    is_synth = str(meta.get("data_origin", "")) == "SYNTHETIC_2RC_POC" or str(meta.get("power_source", "")) == "synthetic"
+    if resolved_profile != "raw" and not is_synth:
+        temp, _ = suppress_idle_single_core_spikes(run)
+    else:
+        temp = np.asarray(run.temp_pkg_c, dtype=np.float64)
+
     pwr = np.asarray(run.power_w, dtype=np.float64)
     n = len(temp)
 
@@ -61,7 +75,7 @@ def run_intrinsic_self_benchmark(
     p_med_p3 = _safe_nan_stat(pwr[65 : min(120, n)], np.median, p0 + 25.0)
     dp_sust = max(p_med_p3 - p0, 8.0)
 
-    power_source = str(run.metadata.get("power_source", "sensor"))
+    power_source = str(meta.get("power_source", "sensor"))
     if power_source == "proxy":
         power_regime = "Proxy_Normalized"
         scale_p = float(np.clip(38.0 / max(dp_sust, 20.0), 0.20, 1.55))
@@ -69,7 +83,7 @@ def run_intrinsic_self_benchmark(
         scale_p = float(np.clip((38.0 / dp_sust) ** 0.38, 0.55, 1.55))
         if dp_sust < 22.0:
             power_regime = "Ultrabook_LowPower"
-        elif dp_sust <= 55.0:
+        elif dp_sust <= 55.0 and resolved_profile != "desktop":
             power_regime = "Mainstream_Laptop"
         else:
             power_regime = "HighPerf_Gaming_Desktop"
@@ -88,6 +102,25 @@ def run_intrinsic_self_benchmark(
     p4_tail = temp[168 : min(180, n)]
     t_end = _safe_nan_stat(p4_tail, np.median, t_peak)
     eta_cool = float(np.clip((t_peak - t_end) / max(t_peak - t0, 1.0), 0.0, 1.0))
+
+    # Apply local hybrid P/E-core active-cluster skew and non-thermal PL2->PL1 guard when called on raw unnormalized runs
+    if meta.get("device_profile") is None and resolved_profile != "raw" and not is_synth:
+        dP_arr = np.maximum(pwr - p0, 0.0)
+        if run.temp_cores_c is not None and run.temp_cores_c.ndim == 2 and run.temp_cores_c.shape[1] >= 10 and n >= 120:
+            c_win = np.asarray(run.temp_cores_c[70:120, :], dtype=np.float64)
+            valid_r = np.sum(np.isfinite(c_win), axis=1) >= 4
+            dp_load = _safe_nan_stat(dP_arr[70:120], np.median, 0.0)
+            if np.any(valid_r) and dp_load > 1.0:
+                spread = np.nanpercentile(c_win[valid_r], 95.0, axis=1) - np.nanpercentile(c_win[valid_r], 40.0, axis=1)
+                dt_core_norm = max(0.0, float(np.median(spread) / dp_load))
+        if n >= 120 and t_peak < 82.0:
+            dp_burst = _safe_nan_stat(dP_arr[60:70], np.max, 0.0)
+            dp_pl1 = _safe_nan_stat(dP_arr[75:120], np.median, 0.0)
+            if dp_pl1 > 1.0 and dp_burst > 1.15 * dp_pl1:
+                c_pl1 = _safe_nan_stat(run.clock_mhz[72:84], np.max, 0.0)
+                c_late = _safe_nan_stat(run.clock_mhz[100:120], np.median, 0.0)
+                if c_pl1 > 1e-6:
+                    r_clk = float(min(1.0, c_late / (c_pl1 + 1e-9)))
 
     amb_raw = run.metadata.get("ambient_temp_c")
     t_amb = float(amb_raw) if (amb_raw is not None and np.isfinite(float(amb_raw))) else 26.0
@@ -155,6 +188,7 @@ def run_intrinsic_self_benchmark(
         thermal_headroom_pct=round(thermal_headroom, 2),
         clock_retention=round(r_clk, 4),
         summary=summary,
+        device_profile=resolved_profile,
     )
 
 
@@ -174,6 +208,7 @@ def compare_multi_device_runs(
             {
                 "device_id": str(label_id),
                 "cpu_model": str(run.metadata.get("cpu_model", "Unknown CPU")),
+                "device_profile": sb.device_profile,
                 "power_source": str(run.metadata.get("power_source", "sensor")),
                 "power_regime": sb.power_regime,
                 "sustained_delta_power_w": sb.sustained_delta_power_w,

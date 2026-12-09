@@ -28,6 +28,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.model_selection import train_test_split
 
+from .device_normalization import (
+    DEVICE_PROFILES,
+    build_calibrated_desktop_engine,
+    normalize_run_and_extract_features,
+)
 from .diagnose import DiagnosticReport, QUADRANT_THRESHOLD, RepasteReport, ThermalDiagnosticEngine
 from .features import FEATURE_NAMES, FeatureResult, extract_features
 from .models import DATASET_ORIGIN_SYNTHETIC_POC, generate_synthetic_poc_dataset
@@ -163,6 +168,7 @@ def render_html_report(
     title_tag: str | None = None,
     repaste_report: RepasteReport | None = None,
     self_benchmark: IntrinsicBenchmarkResult | None = None,
+    norm_summary: Any | None = None,
 ) -> str:
     """Render a standalone self-contained HTML diagnostic report with base64 plots."""
     sb = self_benchmark if self_benchmark is not None else run_intrinsic_self_benchmark(run, feature_result)
@@ -170,6 +176,12 @@ def render_html_report(
     laptop_id = html.escape(str(run.metadata.get("laptop_id", "unknown_laptop")))
     cpu_model = html.escape(str(run.metadata.get("cpu_model", "Unknown CPU")))
     power_src = html.escape(str(run.metadata.get("power_source", "sensor")))
+    dev_profile_val = (
+        str(norm_summary.resolved_profile)
+        if norm_summary is not None
+        else str(run.metadata.get("device_profile", sb.device_profile))
+    )
+    dev_profile_badge = html.escape(dev_profile_val.upper())
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     b64_profiles = _fig_to_base64_png(plot_dual_pulse_and_fit(run, feature_result))
@@ -206,12 +218,17 @@ def render_html_report(
     aborted_ks = bool(run.metadata.get("aborted_kill_switch", False))
     aborted_usr = bool(run.metadata.get("aborted_user_cancel", False))
     baseline_locked = run.metadata.get("baseline_locked", True)
+    effective_baseline_locked = (
+        bool(norm_summary.effective_baseline_locked)
+        if norm_summary is not None
+        else run.metadata.get("effective_baseline_locked", baseline_locked)
+    )
     fit_rmse = float(feature_result.fit.rmse_c)
     is_ood = diag_report.status == "OOD_ALERT"
 
     quality_banner_html = ""
-    if aborted_ks or aborted_usr or (baseline_locked is False) or fit_rmse > 3.5 or is_ood:
-        is_invalid = aborted_ks or aborted_usr or (baseline_locked is False and fit_rmse > 3.5)
+    if aborted_ks or aborted_usr or (effective_baseline_locked is False) or fit_rmse > 3.5 or is_ood:
+        is_invalid = aborted_ks or aborted_usr or (effective_baseline_locked is False and fit_rmse > 3.5)
         banner_bg = "#fef2f2" if is_invalid else "#fffbeb"
         banner_border = "#dc2626" if is_invalid else "#d97706"
         banner_title = (
@@ -224,7 +241,7 @@ def render_html_report(
             notes_list.append("Uji dihentikan oleh Hard Kill-Switch 95 °C sebelum siklus 90s selesai.")
         if aborted_usr:
             notes_list.append("Uji dihentikan pengguna sebelum siklus 90s selesai.")
-        if baseline_locked is False:
+        if effective_baseline_locked is False:
             sig = run.metadata.get("baseline_sigma_c")
             sig_str = f"{float(sig):.2f} °C" if sig is not None and np.isfinite(float(sig)) else "N/A"
             notes_list.append(f"Baseline Phase 0 tidak stabil (sigma = {sig_str} >= 0.50 °C).")
@@ -279,6 +296,20 @@ def render_html_report(
         else ""
     )
 
+    norm_notes = (
+        list(norm_summary.notes)
+        if norm_summary is not None
+        else list(run.metadata.get("normalization_notes", []))
+    )
+    norm_notes_html = (
+        "<div style='margin-top:10px; padding:8px 12px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:6px; font-size:0.84rem; color:#0c4a6e;'>"
+        f"<strong>Device &amp; Sensor Normalization ({dev_profile_badge}):</strong> "
+        + " &bull; ".join(html.escape(str(n)) for n in norm_notes)
+        + "</div>"
+        if norm_notes
+        else ""
+    )
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -307,7 +338,7 @@ def render_html_report(
     <div class="header">
       <h1 style="margin:0 0 6px 0; font-size:1.5rem;">ThermoSonar-RC Diagnostic Report <span class="origin-tag">{html.escape(origin)}</span></h1>
       <div style="font-size:0.9rem; color:#cbd5e1;">
-        Laptop: <strong>{laptop_id}</strong> | CPU: {cpu_model} | Power Source: <code>{power_src}</code> | Generated: {generated_at}
+        Device: <strong>{laptop_id}</strong> | CPU: {cpu_model} | Profile: <code>{dev_profile_badge}</code> | Power Source: <code>{power_src}</code> | Generated: {generated_at}
       </div>
     </div>
 
@@ -367,6 +398,7 @@ def render_html_report(
         </tbody>
       </table>
       <p style="font-size:0.88rem; color:#334155; margin-bottom:0;">{html.escape(sb.summary)}</p>
+      {norm_notes_html}
     </section>
 
     <section class="card">
@@ -531,6 +563,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--demo", type=Path, default=None, help="Generate demo PoC HTML report to this path.")
     parser.add_argument("--csv", type=Path, default=None, help="Optional HWiNFO64/LHM CSV telemetry file.")
     parser.add_argument("--out", type=Path, default=None, help="Output HTML path when using --csv.")
+    parser.add_argument(
+        "--device-profile",
+        choices=list(DEVICE_PROFILES),
+        default="auto",
+        help="Form-factor & sensor normalization profile (auto|laptop|desktop|raw).",
+    )
     args = parser.parse_args(argv)
 
     engine, runs, y = build_calibrated_poc_engine(seed=42)
@@ -557,13 +595,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.csv is not None:
         out_path = args.out or args.csv.with_suffix(".html")
         run = load_csv_telemetry(args.csv)
-        feat_res = extract_features(run)
-        diag = engine.diagnose(feat_res.vector)
+        norm_run, feat_res, norm_sum = normalize_run_and_extract_features(
+            run, device_profile=args.device_profile
+        )
+        active_engine = (
+            build_calibrated_desktop_engine(seed=42)
+            if norm_sum.resolved_profile == "desktop"
+            else engine
+        )
+        diag = active_engine.diagnose(feat_res.vector)
         html_str = render_html_report(
-            run,
+            norm_run,
             feat_res,
             diag,
             title_tag=str(run.metadata.get("data_origin", "REAL_CSV_FIELD_DIAGNOSIS")),
+            norm_summary=norm_sum,
         )
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(html_str, encoding="utf-8")

@@ -2,15 +2,18 @@
 
 Produces:
   - ``dist/ThermoSonar-RC/ThermoSonar-RC.exe`` (with bundled pre-configured LibreHardwareMonitor)
-  - ``dist/ThermoSonar-RC-v2.1.0-win64-portable.zip`` (ready for GitHub Releases)
+  - ``dist/ThermoSonar-RC-v2.2.0-win64-portable.zip`` (ready for GitHub Releases)
 """
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
+import time
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -26,6 +29,7 @@ HIDDEN_IMPORTS: tuple[str, ...] = (
     "src._burn_worker",
     "src.probe",
     "src.features",
+    "src.device_normalization",
     "src.self_benchmark",
     "src.lhm_manager",
     "src.models",
@@ -59,17 +63,52 @@ EXCLUDES: tuple[str, ...] = (
 )
 
 
+def _safe_clean_dir(path: Path) -> Path | None:
+    """Remove a build/dist directory robustly against transient Windows Defender/Explorer locks."""
+    if not path.exists():
+        return None
+
+    def _on_exc(func: object, p: str, _exc: BaseException) -> None:
+        try:
+            os.chmod(p, stat.S_IWRITE)
+            func(p)  # type: ignore[operator]
+        except Exception:
+            pass
+
+    for _ in range(8):
+        if not path.exists():
+            return None
+        try:
+            shutil.rmtree(path, onexc=_on_exc)
+        except OSError:
+            pass
+        if not path.exists():
+            return None
+        time.sleep(0.25)
+
+    stale_parent = PROJECT_ROOT / "build"
+    stale_parent.mkdir(parents=True, exist_ok=True)
+    stale_target = stale_parent / f"_stale_{path.name}_{int(time.time() * 1000)}"
+    path.rename(stale_target)
+    return stale_target
+
+
 def main() -> int:
     entry = PROJECT_ROOT / "thermosonar_app.py"
     if not entry.is_file():
         raise FileNotFoundError(f"Missing entrypoint: {entry}")
+
+    stale_dirs: list[Path] = []
+    for target_dir in (BUILD_WORK_DIR, DIST_APP_DIR):
+        moved = _safe_clean_dir(target_dir)
+        if moved is not None:
+            stale_dirs.append(moved)
 
     cmd: list[str] = [
         sys.executable,
         "-m",
         "PyInstaller",
         "--noconfirm",
-        "--clean",
         "--onedir",
         "--name",
         "ThermoSonar-RC",
@@ -89,7 +128,14 @@ def main() -> int:
     cmd.append(str(entry))
 
     print("[build_exe] Running:", " ".join(cmd))
-    subprocess.run(cmd, cwd=PROJECT_ROOT, check=True)
+    try:
+        subprocess.run(cmd, cwd=PROJECT_ROOT, check=True)
+    finally:
+        for stale in stale_dirs:
+            try:
+                shutil.rmtree(stale, ignore_errors=True)
+            except Exception:
+                pass
 
     # 1. Copy metadata template so dist/ThermoSonar-RC/ is 100% portable to any PC
     tmpl_src = PROJECT_ROOT / "data" / "real" / "metadata_template.csv"

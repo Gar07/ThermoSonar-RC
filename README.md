@@ -17,6 +17,7 @@ When a laptop or desktop CPU overheats, raw temperature alone cannot tell you wh
 
 - **90s Active Dual-Pulse Excitation (`src/probe.py`):** Applies a short 5s thermal impulse (isolating die-to-TIM resistance $R_{\text{fast}}$) followed by a 30s sustained step and 30s cooldown (isolating convective heatsink/airflow resistance $R_{\text{slow}}$, $\tau_{\text{slow}}$, and recovery $\eta_{\text{cool}}$).
 - **Exact Foster 2-RC ZOH Identification (`src/features.py`):** Identifies 7 hardware-agnostic physical features (`R_fast`, `R_slow`, `tau_slow`, `dT_core_norm`, `H_loop`, `S_Z3s`, `R_clock`) with automatic dynamic power-proxy fallback $U_{\text{CPU}} \cdot (f / f_{\text{base}})^2$ if MSR power sensors are unavailable.
+- **Desktop PC, Hybrid CPU & 1 Hz Sensor Auto-Normalization (`src/device_normalization.py`):** Automatically detects Desktop vs. Laptop form factors (`--device-profile auto|desktop|laptop|raw`), compensates LibreHardwareMonitor 1 Hz RAPL boxcar power lag, suppresses isolated idle single-core OS spikes, evaluates detrended Phase 0 passive cooling stability, handles Hybrid P/E-core spatial spread and non-thermal PL2 $\rightarrow$ PL1 BIOS power limits, and pairs Desktop runs with a dedicated `DESKTOP_2RC_REFERENCE` Split Conformal model.
 - **Zero-Dataset Standalone Intrinsic Self-Benchmarking (`src/self_benchmark.py`):** Accurately classifies `Optimal`, `Airflow_Bottleneck`, `TIM_Degraded`, and `Compound_Critical` on **any** single device (15 W Ultrabook to 125 W Desktop) *without needing an external training dataset* via sublinear convective scaling $s_P = (38 / \Delta P_{\text{sust}})^{0.38}$ and dimensionless recovery invariants.
 - **Cross-Device TDP-Normalized Comparison:** Fairly rank and verify multiple laptops/PCs side-by-side in the Desktop GUI, CLI, or Web Dashboard.
 - **Split Conformal Prediction + OOD Guard (`src/diagnose.py`):** Provides calibrated uncertainty sets ($\alpha = 0.10$), `z_max > 4.0` Out-of-Distribution detection, 2-Axis Diagnostic Quadrant, Explainable Fisher Attribution, and paired Before–After Repaste validation.
@@ -31,7 +32,7 @@ When a laptop or desktop CPU overheats, raw temperature alone cannot tell you wh
 ## Quick Start (Windows — One-Click Beginner Setup)
 
 ### Option A: Portable Windows `.exe` (No Python Required!)
-1. Download **`ThermoSonar-RC-v2.1.0-win64-portable.zip`** from the [GitHub Releases](https://github.com/Gar07/ThermoSonar-RC/releases) page and extract it anywhere.
+1. Download **`ThermoSonar-RC-v2.2.0-win64-portable.zip`** from the [GitHub Releases](https://github.com/Gar07/ThermoSonar-RC/releases) page and extract it anywhere.
 2. Double-click **`Start-ThermoSonar-RC.bat`** (or `ThermoSonar-RC.exe`).
 3. Click **`Aktifkan LHM (Admin)`** in the top-right bar and approve the Windows UAC prompt — the bundled LibreHardwareMonitor automatically launches with Remote Web Server port `8085` enabled.
 4. Place your device on a **hard, flat surface**, check the safety confirmation box, and click **`MULAI UJI 90 DETIK OTOMATIS`**.
@@ -80,11 +81,11 @@ python thermosonar_app.py --mode selfcheck --verify-workers
 # Extract & configure bundled LibreHardwareMonitor (Port 8085)
 python thermosonar_app.py --mode setup-lhm
 
-# Run automated 90s live probe (with up to 30s pre-flight idle stabilization)
-python thermosonar_app.py --mode live --surface-confirmed --wait-idle 30 --ambient 26
+# Run automated 90s live probe (with up to 30s pre-flight idle stabilization & auto Desktop/Laptop normalization)
+python thermosonar_app.py --mode live --surface-confirmed --wait-idle 30 --ambient 26 --device-profile auto
 
-# Diagnose an existing HWiNFO64 / LibreHardwareMonitor CSV capture
-python thermosonar_app.py --mode csv --csv path\to\capture.csv
+# Diagnose an existing HWiNFO64 / LibreHardwareMonitor CSV capture (auto|desktop|laptop|raw)
+python thermosonar_app.py --mode csv --csv path\to\capture.csv --device-profile auto
 
 # Paired Before-After Repaste comparison
 python thermosonar_app.py --mode repaste --before before.csv --after after.csv
@@ -137,6 +138,7 @@ ThermoSonar-RC/
 │   ├── _burn_worker.py            # Pure-stdlib zero-OpenBLAS CPU burn worker
 │   ├── probe.py                   # Dual-Pulse 90s protocol, safety & LHM/CSV ingestion
 │   ├── features.py                # Causal ZOH Foster 2-RC fitting & 7 physical features
+│   ├── device_normalization.py    # Desktop/Hybrid CPU & 1 Hz LHM RAPL auto-normalization
 │   ├── self_benchmark.py          # Zero-dataset intrinsic self-benchmark & cross-device comparison
 │   ├── models.py                  # Track A vs Track B benchmarks, LOLO-CV, ablation, Wilcoxon
 │   ├── diagnose.py                # Split Conformal Prediction, OOD guard, quadrant, repaste

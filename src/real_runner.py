@@ -24,6 +24,14 @@ import pandas as pd
 import psutil
 from sklearn.model_selection import train_test_split
 
+from .device_normalization import (
+    DESKTOP_2RC_REFERENCE_TAG,
+    NormalizationSummary,
+    build_calibrated_desktop_engine,
+    detect_device_profile,
+    evaluate_effective_baseline_lock,
+    normalize_run_and_extract_features,
+)
 from .diagnose import DiagnosticReport, RepasteReport, ThermalDiagnosticEngine
 from .features import FEATURE_NAMES, FeatureResult, extract_features, simulate_2rc_response
 from .html_report import build_calibrated_poc_engine, render_html_report, render_multi_device_html_report
@@ -114,12 +122,14 @@ def detect_system_info() -> dict[str, Any]:
         pass
 
     logical_cores = int(psutil.cpu_count(logical=True) or 2)
-    return {
+    info = {
         "laptop_id": laptop_id,
         "cpu_model": cpu_model,
         "logical_cores": logical_cores,
         "clock_base_mhz": round(clock_base_mhz, 1),
     }
+    info["device_profile"] = detect_device_profile(info, "auto")
+    return info
 
 
 def save_telemetry_csv(run: TelemetryRun, csv_path: Path) -> Path:
@@ -163,13 +173,20 @@ def append_real_metadata(metadata_csv: Path, row: dict[str, Any]) -> Path:
 def get_diagnostic_engine(
     real_features_csv: Path | None = None,
     seed: int = 42,
+    device_profile: str = "laptop",
 ) -> tuple[ThermalDiagnosticEngine, str]:
-    """Load real-trained Split Conformal engine if enough labeled real data exists, else PoC fallback."""
+    """Load real-trained Split Conformal engine if enough labeled real data exists, else Desktop/Laptop PoC reference."""
+    prof = str(device_profile or "laptop").strip().lower()
     if real_features_csv is not None and Path(real_features_csv).is_file():
         try:
             df = pd.read_csv(real_features_csv)
             if set(FEATURE_NAMES).issubset(df.columns) and "label" in df.columns:
                 df_lbl = df[df["label"].isin(CLASS_NAMES)].dropna(subset=FEATURE_NAMES)
+                if "device_profile" in df_lbl.columns and prof in {"laptop", "desktop"}:
+                    df_prof = df_lbl[df_lbl["device_profile"].astype(str).str.lower() == prof]
+                    p_counts = df_prof["label"].value_counts()
+                    if len(p_counts) >= 2 and int(p_counts.min()) >= 4:
+                        df_lbl = df_prof
                 counts = df_lbl["label"].value_counts()
                 if len(counts) >= 2 and int(counts.min()) >= 4:
                     x_mat = df_lbl[FEATURE_NAMES].to_numpy(dtype=np.float64)
@@ -186,6 +203,9 @@ def get_diagnostic_engine(
                     return engine, "REAL_FIELD_TRAINED"
         except Exception:
             pass
+
+    if prof == "desktop":
+        return build_calibrated_desktop_engine(seed=seed), DESKTOP_2RC_REFERENCE_TAG
 
     engine, _, _ = build_calibrated_poc_engine(seed=seed)
     return engine, "SYNTHETIC_2RC_POC_REFERENCE"
@@ -207,13 +227,22 @@ def assess_measurement_quality(
     feat_res: FeatureResult,
     diag: DiagnosticReport,
     self_bench: IntrinsicBenchmarkResult | None = None,
+    norm_summary: NormalizationSummary | None = None,
 ) -> dict[str, Any]:
     """Assess signal/protocol validity so aborted or OOD runs are not over-trusted."""
     sb = self_bench if self_bench is not None else run_intrinsic_self_benchmark(run, feat_res)
     aborted_ks = bool(run.metadata.get("aborted_kill_switch", False))
     aborted_usr = bool(run.metadata.get("aborted_user_cancel", False))
-    baseline_locked = run.metadata.get("baseline_locked", True)
-    baseline_sigma = float(run.metadata.get("baseline_sigma_c", float("nan")))
+    if norm_summary is not None:
+        effective_baseline_locked = bool(norm_summary.effective_baseline_locked)
+        baseline_sigma = float(norm_summary.raw_baseline_sigma_c)
+        detrended_sigma = float(norm_summary.detrended_baseline_sigma_c)
+    else:
+        eff_lock, raw_sig, det_sig, _, _ = evaluate_effective_baseline_lock(run, threshold_c=0.5)
+        effective_baseline_locked = bool(eff_lock)
+        baseline_sigma = float(raw_sig)
+        detrended_sigma = float(det_sig)
+
     fit_rmse = float(feat_res.fit.rmse_c)
     r_fast = float(feat_res.features.get("R_fast", 0.0))
     tau_slow = float(feat_res.features.get("tau_slow", 0.0))
@@ -227,9 +256,14 @@ def assess_measurement_quality(
         reasons.append(f"Uji dihentikan paksa oleh Kill-Switch suhu 95 °C pada t={t_str}.")
     if aborted_usr:
         reasons.append("Uji dibatalkan pengguna sebelum siklus 90 detik selesai.")
-    if baseline_locked is False:
+    if effective_baseline_locked is False:
         sig_txt = f"{baseline_sigma:.2f} °C" if np.isfinite(baseline_sigma) else "NaN"
-        reasons.append(f"Baseline Phase 0 tidak stabil (sigma={sig_txt} >= 0.50 °C).")
+        det_txt = (
+            f", detrended={detrended_sigma:.2f} °C"
+            if (np.isfinite(detrended_sigma) and abs(detrended_sigma - baseline_sigma) > 0.05)
+            else ""
+        )
+        reasons.append(f"Baseline Phase 0 tidak stabil (sigma={sig_txt}{det_txt} >= 0.50 °C).")
     if fit_rmse > 3.5:
         reasons.append(f"Error model Foster 2-RC tinggi (RMSE={fit_rmse:.2f} °C > 3.50 °C).")
     if boundary_hit:
@@ -262,7 +296,7 @@ def assess_measurement_quality(
                 f"Sampel di luar distribusi referensi PoC (status={diag.status}, z_max={diag.z_max:.2f})."
             )
 
-    if aborted_ks or aborted_usr or (baseline_locked is False and (fit_rmse > 3.5 or boundary_hit)):
+    if aborted_ks or aborted_usr or (effective_baseline_locked is False and (fit_rmse > 3.5 or boundary_hit)):
         grade = "INVALID_RETEST_REQUIRED"
         effective_diag = "UNRELIABLE_RETEST_REQUIRED"
         next_step = (
@@ -278,7 +312,7 @@ def assess_measurement_quality(
             f"serta 2-Axis Quadrant ({diag.quadrant_label}) dan abaikan argmax SVM OOD. "
             "Kumpulkan >= 4 rekaman riil berlabel per kelas (min. 2 kelas) agar model otomatis terkalibrasi ke REAL_FIELD_TRAINED."
         )
-    elif baseline_locked is False or fit_rmse > 3.5 or boundary_hit:
+    elif effective_baseline_locked is False or fit_rmse > 3.5 or boundary_hit:
         grade = "CAUTION"
         effective_diag = f"CAUTION ({diag.predicted_class})"
         next_step = (
@@ -320,6 +354,7 @@ def execute_real_world_test(
     mock_mode: bool = False,
     n_workers: int | None = None,
     wait_for_idle_s: float = 0.0,
+    device_profile: str = "auto",
     progress_cb: Callable[[int, str, float, float | None, float], None] | None = None,
     cancel_event: Any | None = None,
 ) -> dict[str, Any]:
@@ -375,12 +410,16 @@ def execute_real_world_test(
     runs_dir = data_dir / "runs"
     saved_csv = save_telemetry_csv(run, runs_dir / f"{stem}.csv")
 
+    norm_run, feat_res, norm_summary = normalize_run_and_extract_features(
+        run, device_profile=device_profile
+    )
+
     auto_tags: list[str] = []
     if run.metadata.get("aborted_kill_switch"):
         auto_tags.append("[ABORTED_KILL_SWITCH]")
     if run.metadata.get("aborted_user_cancel"):
         auto_tags.append("[ABORTED_USER_CANCEL]")
-    if run.metadata.get("baseline_locked") is False:
+    if norm_summary.effective_baseline_locked is False:
         auto_tags.append("[UNSTABLE_BASELINE]")
     final_notes = notes.strip()
     if not final_notes and auto_tags:
@@ -404,17 +443,30 @@ def execute_real_world_test(
         },
     )
 
-    feat_res: FeatureResult = extract_features(run)
-    self_bench: IntrinsicBenchmarkResult = run_intrinsic_self_benchmark(run, feat_res)
-    engine, model_source = get_diagnostic_engine(out_dir / "real_features.csv")
+    self_bench: IntrinsicBenchmarkResult = run_intrinsic_self_benchmark(
+        norm_run, feat_res, device_profile=norm_summary.resolved_profile
+    )
+    engine, model_source = get_diagnostic_engine(
+        out_dir / "real_features.csv",
+        device_profile=norm_summary.resolved_profile,
+    )
     diag: DiagnosticReport = engine.diagnose(feat_res.vector)
-    quality = assess_measurement_quality(run, feat_res, diag, self_bench=self_bench)
+    quality = assess_measurement_quality(
+        norm_run, feat_res, diag, self_bench=self_bench, norm_summary=norm_summary
+    )
 
     reports_dir = out_dir / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
     html_path = reports_dir / f"{stem}_report.html"
     title_tag = "MOCK_LIVE_TEST" if mock_mode else "REAL_FIELD_MEASURED"
-    html_str = render_html_report(run, feat_res, diag, title_tag=title_tag, self_benchmark=self_bench)
+    html_str = render_html_report(
+        norm_run,
+        feat_res,
+        diag,
+        title_tag=title_tag,
+        self_benchmark=self_bench,
+        norm_summary=norm_summary,
+    )
     html_path.write_text(html_str, encoding="utf-8")
 
     # Recompute real dataset feature table & benchmark summary automatically
@@ -424,14 +476,21 @@ def execute_real_world_test(
         "run_stem": stem,
         "laptop_id": lap_id,
         "cpu_model": str(run.metadata.get("cpu_model", cpu_name)),
+        "device_profile": norm_summary.resolved_profile,
         "power_source": str(run.metadata.get("power_source", "sensor")),
         "model_source": model_source,
         "workers_used": int(run.metadata.get("workers_used", 0)),
         "baseline_locked": bool(run.metadata.get("baseline_locked", False)),
+        "effective_baseline_locked": bool(norm_summary.effective_baseline_locked),
         "baseline_sigma_c": (
             None
             if not np.isfinite(float(run.metadata.get("baseline_sigma_c", float("nan"))))
             else round(float(run.metadata.get("baseline_sigma_c")), 3)
+        ),
+        "detrended_baseline_sigma_c": (
+            None
+            if not np.isfinite(norm_summary.detrended_baseline_sigma_c)
+            else round(float(norm_summary.detrended_baseline_sigma_c), 3)
         ),
         "aborted_kill_switch": bool(run.metadata.get("aborted_kill_switch", False)),
         "aborted_user_cancel": bool(run.metadata.get("aborted_user_cancel", False)),
@@ -440,6 +499,8 @@ def execute_real_world_test(
         "html_report": str(html_path),
         "features": dict(feat_res.features),
         "fit_rmse_c": float(feat_res.fit.rmse_c),
+        "raw_fit_rmse_c": float(norm_summary.raw_fit_rmse_c),
+        "normalization": asdict(norm_summary),
         "self_benchmark": asdict(self_bench),
         "predicted_class": diag.predicted_class,
         "effective_diagnosis": quality["effective_diagnosis"],
@@ -461,31 +522,36 @@ def execute_repaste_comparison(
     after_csv: Path,
     out_html: Path | None = None,
     real_features_csv: Path | None = None,
+    device_profile: str = "auto",
 ) -> dict[str, Any]:
     """Compare two real telemetry CSV files (Before vs After Repaste) and optionally export HTML."""
     run_b = load_csv_telemetry(before_csv, metadata={"data_origin": "REAL_FIELD_MEASURED"})
     run_a = load_csv_telemetry(after_csv, metadata={"data_origin": "REAL_FIELD_MEASURED"})
-    feat_a = extract_features(run_a)
+    resolved_prof = detect_device_profile(run_a, device_profile)
+    norm_b, feat_b, _ = normalize_run_and_extract_features(run_b, device_profile=resolved_prof)
+    norm_a, feat_a, norm_sum_a = normalize_run_and_extract_features(run_a, device_profile=resolved_prof)
 
-    engine, model_source = get_diagnostic_engine(real_features_csv)
-    rep: RepasteReport = engine.compare_repaste_pair(run_b, run_a)
+    engine, model_source = get_diagnostic_engine(real_features_csv, device_profile=resolved_prof)
+    rep: RepasteReport = engine.compare_repaste_pair(feat_b, feat_a)
 
     html_out_str: str | None = None
     if out_html is not None:
         out_html = Path(out_html)
         out_html.parent.mkdir(parents=True, exist_ok=True)
         html_str = render_html_report(
-            run_a,
+            norm_a,
             feat_a,
             rep.after,
             title_tag="REAL_FIELD_REPASTE_VALIDATION",
             repaste_report=rep,
+            norm_summary=norm_sum_a,
         )
         out_html.write_text(html_str, encoding="utf-8")
         html_out_str = str(out_html)
 
     return {
         "model_source": model_source,
+        "device_profile": resolved_prof,
         "before_class": rep.before.predicted_class,
         "after_class": rep.after.predicted_class,
         "conformal_transition": rep.conformal_transition,
@@ -504,6 +570,7 @@ def execute_multi_device_comparison(
     csv_paths: list[Path],
     labels: list[str] | None = None,
     out_html: Path | None = None,
+    device_profile: str = "auto",
 ) -> dict[str, Any]:
     """Compare two or more CSV logs from heterogeneous laptops/PCs on TDP-normalized physics."""
     if len(csv_paths) < 2:
@@ -516,8 +583,8 @@ def execute_multi_device_comparison(
             raise FileNotFoundError(f"File CSV tidak ditemukan: {path_obj}")
         dev_label = labels[idx] if (labels and idx < len(labels) and labels[idx].strip()) else path_obj.stem
         run = load_csv_telemetry(path_obj, metadata={"laptop_id": dev_label, "data_origin": "REAL_FIELD_MEASURED"})
-        feat = extract_features(run)
-        records.append((dev_label, run, feat))
+        norm_run, feat, _ = normalize_run_and_extract_features(run, device_profile=device_profile)
+        records.append((dev_label, norm_run, feat))
 
     comp = compare_multi_device_runs(records)
     html_out_str: str | None = None

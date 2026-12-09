@@ -53,6 +53,7 @@ _CLASS_NAMES: tuple[str, ...] = (
     "Compound_Critical",
 )
 _LABEL_CHOICES: list[str] = ["(Auto / Unlabeled)", *_CLASS_NAMES]
+_PROFILE_CHOICES: tuple[str, ...] = ("auto", "desktop", "laptop", "raw")
 _DEFAULT_LHM_URL: str = "http://localhost:8085/data.json"
 _DEFAULT_KILL_SWITCH_C: float = 95.0
 
@@ -143,6 +144,7 @@ def _run_cli(args: argparse.Namespace) -> int:
                 mock_mode=args.mock,
                 n_workers=args.workers,
                 wait_for_idle_s=max(0.0, float(args.wait_idle)),
+                device_profile=args.device_profile,
                 progress_cb=_cli_progress,
             )
             print(json.dumps({k: v for k, v in res.items() if k != "real_summary"}, indent=2))
@@ -175,6 +177,7 @@ def _run_cli(args: argparse.Namespace) -> int:
                 notes=args.notes,
                 data_dir=data_dir,
                 out_dir=out_dir,
+                device_profile=args.device_profile,
             )
             print(json.dumps({k: v for k, v in res.items() if k != "real_summary"}, indent=2))
             if not args.no_browser:
@@ -212,6 +215,7 @@ def _run_cli(args: argparse.Namespace) -> int:
                 after_csv=args.after,
                 out_html=out_html,
                 real_features_csv=out_dir / "real_features.csv",
+                device_profile=args.device_profile,
             )
             print(json.dumps(rep, indent=2))
             if not args.no_browser and rep.get("html_report"):
@@ -231,7 +235,9 @@ def _run_cli(args: argparse.Namespace) -> int:
                 print(f"ERROR: File CSV tidak ditemukan: {', '.join(missing)}", file=sys.stderr)
                 return 2
             out_html = args.out or (out_dir / "reports" / "multi_device_comparison.html")
-            comp = execute_multi_device_comparison(csvs, out_html=out_html)
+            comp = execute_multi_device_comparison(
+                csvs, out_html=out_html, device_profile=args.device_profile
+            )
             print(json.dumps(comp, indent=2))
             if not args.no_browser and comp.get("html_report"):
                 _open_path_in_browser_or_explorer(Path(comp["html_report"]))
@@ -269,6 +275,7 @@ def _launch_gui() -> int:
     import matplotlib.pyplot as plt
     import pandas as pd
 
+    from src.device_normalization import normalize_run_and_extract_features
     from src.features import extract_features
     from src.html_report import (
         plot_dual_pulse_and_fit,
@@ -302,8 +309,8 @@ def _launch_gui() -> int:
     sys_info = detect_system_info()
 
     win = tk.Tk()
-    win.title("ThermoSonar-RC v2.1 — Thermal Impedance & Root-Cause Diagnostic Studio")
-    win.geometry("1040x790")
+    win.title("ThermoSonar-RC v2.2 — Thermal Impedance & Root-Cause Diagnostic Studio")
+    win.geometry("1040x810")
     win.minsize(900, 680)
     win.configure(bg="#f1f5f9")
 
@@ -331,7 +338,7 @@ def _launch_gui() -> int:
     hdr_left.pack(side="left", fill="x", expand=True)
     tk.Label(
         hdr_left,
-        text="ThermoSonar-RC v2.1",
+        text="ThermoSonar-RC v2.2",
         fg="#38bdf8",
         bg="#0f172a",
         font=("Segoe UI", 16, "bold"),
@@ -340,7 +347,8 @@ def _launch_gui() -> int:
         hdr_left,
         text=(
             f"Device: {sys_info['laptop_id']}  |  CPU: {sys_info['cpu_model']} "
-            f"({sys_info['logical_cores']} threads, base ~{sys_info['clock_base_mhz']:.0f} MHz)  |  "
+            f"({sys_info['logical_cores']} threads, base ~{sys_info['clock_base_mhz']:.0f} MHz, "
+            f"Profile: {str(sys_info.get('device_profile', 'laptop')).upper()})  |  "
             "by Gilbert Aldrich Rumahorbo (Gar2007)"
         ),
         fg="#cbd5e1",
@@ -483,6 +491,7 @@ def _launch_gui() -> int:
     stage_var = tk.StringVar(value="")
     notes_var = tk.StringVar(value="")
     workers_var = tk.StringVar(value="Auto")
+    live_prof_var = tk.StringVar(value="auto")
     wait_idle_var = tk.BooleanVar(value=True)
     surf_var = tk.BooleanVar(value=False)
 
@@ -506,6 +515,10 @@ def _launch_gui() -> int:
     ttk.Label(form_f, text="Repaste Stage:").grid(row=3, column=2, sticky="w", padx=4, pady=2)
     ttk.Combobox(form_f, textvariable=stage_var, values=["", "before", "after"], state="readonly", width=26).grid(
         row=3, column=3, sticky="ew", padx=4, pady=2
+    )
+    ttk.Label(form_f, text="Profil Perangkat:").grid(row=5, column=0, sticky="w", padx=4, pady=2)
+    ttk.Combobox(form_f, textvariable=live_prof_var, values=list(_PROFILE_CHOICES), state="readonly", width=26).grid(
+        row=5, column=1, sticky="ew", padx=4, pady=2
     )
     ttk.Checkbutton(
         form_f,
@@ -596,13 +609,18 @@ def _launch_gui() -> int:
     btn_toggle_plot.configure(command=_toggle_plot_mode)
     btn_open_html.configure(command=_open_last_html)
 
-    def _load_plot_from_csv_path(saved_csv_path: str) -> None:
+    def _load_plot_from_csv_path(saved_csv_path: str, device_profile: str = "auto", cpu_name: str | None = None) -> None:
         try:
-            r_obj = load_csv_telemetry(Path(saved_csv_path))
-            f_obj = extract_features(r_obj)
-            eng_obj, _ = get_diagnostic_engine(out_dir / "real_features.csv")
+            meta_hint = {"cpu_model": cpu_name} if cpu_name else None
+            r_obj = load_csv_telemetry(Path(saved_csv_path), metadata=meta_hint)
+            nr_obj, f_obj, norm_sum = normalize_run_and_extract_features(
+                r_obj, device_profile=device_profile
+            )
+            eng_obj, _ = get_diagnostic_engine(
+                out_dir / "real_features.csv", device_profile=norm_sum.resolved_profile
+            )
             d_obj = eng_obj.diagnose(f_obj.vector)
-            last_plot_state.update({"run": r_obj, "feat": f_obj, "diag": d_obj})
+            last_plot_state.update({"run": nr_obj, "feat": f_obj, "diag": d_obj})
             btn_toggle_plot.configure(state="normal")
             _render_embedded_plot()
         except Exception:
@@ -658,6 +676,7 @@ def _launch_gui() -> int:
                     out_dir=out_dir,
                     n_workers=n_workers_arg,
                     wait_for_idle_s=30.0 if wait_idle_var.get() else 0.0,
+                    device_profile=live_prof_var.get().strip() or "auto",
                     progress_cb=_cb,
                     cancel_event=cancel_event,
                 )
@@ -684,6 +703,7 @@ def _launch_gui() -> int:
     csv_lbl_var = tk.StringVar(value=_LABEL_CHOICES[0])
     csv_lap_var = tk.StringVar(value=sys_info["laptop_id"])
     csv_clk_var = tk.StringVar(value=str(sys_info["clock_base_mhz"]))
+    csv_prof_var = tk.StringVar(value="auto")
 
     csv_box = ttk.LabelFrame(tab_csv, text="Pilih Log Telemetri 90 Detik (.csv)", padding=10)
     csv_box.pack(fill="x")
@@ -703,6 +723,10 @@ def _launch_gui() -> int:
     )
     ttk.Label(csv_box, text="Base Clock [MHz] (jika tanpa Watt):").grid(row=3, column=0, sticky="w", padx=4, pady=3)
     ttk.Entry(csv_box, textvariable=csv_clk_var, width=25).grid(row=3, column=1, sticky="w", padx=4, pady=3)
+    ttk.Label(csv_box, text="Profil Perangkat:").grid(row=4, column=0, sticky="w", padx=4, pady=3)
+    ttk.Combobox(csv_box, textvariable=csv_prof_var, values=list(_PROFILE_CHOICES), state="readonly", width=23).grid(
+        row=4, column=1, sticky="w", padx=4, pady=3
+    )
     csv_box.columnconfigure(1, weight=1)
 
     csv_log = scrolledtext.ScrolledText(tab_csv, height=16, font=("Consolas", 9))
@@ -724,11 +748,16 @@ def _launch_gui() -> int:
                 surface_confirmed=True,
                 data_dir=data_dir,
                 out_dir=out_dir,
+                device_profile=csv_prof_var.get().strip() or "auto",
             )
             last_html_path["path"] = Path(res["html_report"])
             btn_open_html.configure(state="normal")
             _update_kpi_from_result(res)
-            _load_plot_from_csv_path(res["saved_csv"])
+            _load_plot_from_csv_path(
+                res["saved_csv"],
+                device_profile=res.get("device_profile", "auto"),
+                cpu_name=res.get("cpu_model"),
+            )
             csv_log.delete("1.0", "end")
             _append_log(csv_log, json.dumps({k: v for k, v in res.items() if k != "real_summary"}, indent=2))
             _open_path_in_browser_or_explorer(Path(res["html_report"]))
@@ -884,7 +913,8 @@ def _launch_gui() -> int:
         try:
             for p in cmp_files:
                 r = load_csv_telemetry(p, metadata={"laptop_id": p.stem, "data_origin": "REAL_FIELD_MEASURED"})
-                records.append((p.stem, r, extract_features(r)))
+                nr, nf, _ = normalize_run_and_extract_features(r, device_profile="auto")
+                records.append((p.stem, nr, nf))
             if cmp_include_refs.get():
                 poc_runs, _, poc_y, poc_laps = generate_synthetic_poc_dataset(n_per_class_per_laptop=1, seed=42)
                 seen_laps: set[str] = set()
@@ -1004,7 +1034,11 @@ def _launch_gui() -> int:
                     last_html_path["path"] = Path(payload["html_report"])
                     btn_open_html.configure(state="normal")
                     _update_kpi_from_result(payload)
-                    _load_plot_from_csv_path(payload["saved_csv"])
+                    _load_plot_from_csv_path(
+                        payload["saved_csv"],
+                        device_profile=payload.get("device_profile", "auto"),
+                        cpu_name=payload.get("cpu_model"),
+                    )
                     mq = payload.get("measurement_quality", {})
                     eff = payload.get("effective_diagnosis", payload["predicted_class"])
                     live_readout_var.set(
@@ -1056,6 +1090,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--lhm-url", type=str, default=_DEFAULT_LHM_URL, help="LibreHardwareMonitor HTTP API URL.")
     parser.add_argument("--workers", type=int, default=None, help="Override CPU burn worker count (default: auto).")
     parser.add_argument("--wait-idle", type=float, default=0.0, help="Wait up to N seconds for CPU < 70 C & stable before starting live probe.")
+    parser.add_argument(
+        "--device-profile",
+        choices=list(_PROFILE_CHOICES),
+        default="auto",
+        help="Hardware & sensor normalization profile (auto|desktop|laptop|raw).",
+    )
     parser.add_argument("--verify-workers", action="store_true", help="Also stress-test burn worker pool during --mode selfcheck.")
     parser.add_argument("--repaste-pair-id", type=str, default="", help="Optional repaste pair identifier.")
     parser.add_argument("--repaste-stage", type=str, default="", help="Optional repaste stage (before/after).")

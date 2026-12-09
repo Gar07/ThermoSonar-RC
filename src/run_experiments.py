@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
+from .device_normalization import build_calibrated_desktop_engine, normalize_run_and_extract_features
 from .diagnose import ThermalDiagnosticEngine
 from .features import FEATURE_NAMES, FeatureResult, extract_features
 from .models import (
@@ -567,26 +568,31 @@ def run_real_experiments(
                 "true_label": lbl or None,
             },
         )
-        f_res: FeatureResult = extract_features(run)
+        norm_run, f_res, norm_sum = normalize_run_and_extract_features(run, device_profile="auto")
         f_row = dict(f_res.features)
         f_row["laptop_id"] = lap_id
         f_row["cpu_model"] = cpu_model
+        f_row["device_profile"] = norm_sum.resolved_profile
         f_row["label"] = lbl
         f_row["surface_confirmed"] = surf_confirmed
         f_row["power_source"] = str(run.metadata.get("power_source", "sensor"))
         f_row["fit_rmse_c"] = float(f_res.fit.rmse_c)
+        f_row["raw_fit_rmse_c"] = float(norm_sum.raw_fit_rmse_c)
         f_row["data_origin"] = "REAL_FIELD_MEASURED"
         f_row["dataset_origin"] = "REAL_FIELD_MEASURED"
         f_row["real_field_measured"] = True
 
         if poc_engine is not None and getattr(poc_engine, "_is_calibrated", False):
-            diag = poc_engine.diagnose(f_res.vector)
+            row_engine = poc_engine
+            if norm_sum.resolved_profile == "desktop" and float(getattr(poc_engine, "opt_ref_", [0.0, 0.0])[1]) > 0.23:
+                row_engine = build_calibrated_desktop_engine(seed=seed)
+            diag = row_engine.diagnose(f_res.vector)
             f_row["predicted_class"] = diag.predicted_class
             f_row["conformal_status"] = diag.status
             f_row["tim_health_index"] = diag.tim_health_index
             f_row["airflow_health_index"] = diag.airflow_health_index
 
-        runs.append(run)
+        runs.append(norm_run)
         feat_rows.append(f_row)
         labels.append(lbl)
         laptop_ids.append(lap_id)
